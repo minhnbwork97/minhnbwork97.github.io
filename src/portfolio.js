@@ -3,28 +3,13 @@
 // To change portfolio colors globally go to the  _globalColor.scss file
 
 import emoji from "react-easy-emoji";
-import splashAnimation from "./assets/lottie/splashAnimation"; // Rename to your file name for custom animation
-
-// Splash Screen
-
-const splashScreen = {
-  enabled: true, // set false to disable splash screen
-  animation: splashAnimation,
-  duration: 2000 // Set animation duration as per your animation
-};
 
 // Summary And Greeting Section
-
-const illustration = {
-  animated: true // Set to false to use static SVG
-};
 
 const greeting = {
   username: "Minh Nguyen Binh",
   title: "Welcome",
-  subTitle: emoji(
-    "I’m a software engineer focused on building impactful products through deep technical execution, project management discipline, and product design thinking. I connect engineering decisions with business outcomes, and I continuously explore new technologies—especially AI—to deliver practical value."
-  ),
+  subTitle: "Code craftsman turned general of agents.",
   resumeLink: "", // Set to empty to hide the button
   displayGreeting: true // Set false to hide this section, defaults to true
 };
@@ -40,85 +25,53 @@ const socialMediaLinks = {
   display: true // Set true to display this section, defaults to false
 };
 
-// Skills Section
+// The two acts of the page: everything learned by hand, then AI on top of it
 
-const skillsSection = {
-  title: "What I do",
-  subTitle:
-    "FULL-STACK SOFTWARE ENGINEER WITH DEEP TECHNICAL EXPERTISE, PROJECT MANAGEMENT CAPABILITY, AND PRODUCT DESIGN THINKING",
-  skills: [
-    emoji(
-      "⚡ Deliver end-to-end software solutions across frontend, backend, data, cloud, and operations"
-    ),
-    emoji(
-      "⚡ Lead project planning and execution with clear scope, timeline, stakeholder alignment, and delivery quality"
-    ),
-    emoji(
-      "⚡ Apply product design thinking to shape user-centered solutions from discovery to delivery"
-    ),
-    emoji(
-      "⚡ Analyze product requirements and translate business needs into practical, measurable technical solutions"
-    )
-  ],
-
-  /* Make Sure to include correct Font Awesome Classname to view your icon
-https://fontawesome.com/icons?d=gallery */
-
-  softwareSkills: [
-    {
-      skillName: "frontend",
-      fontAwesomeClassname: "fab fa-react"
-    },
-    {
-      skillName: "backend",
-      fontAwesomeClassname: "fas fa-server"
-    },
-    {
-      skillName: "api-system-design",
-      fontAwesomeClassname: "fas fa-project-diagram"
-    },
-    {
-      skillName: "devops-cloud",
-      fontAwesomeClassname: "fas fa-cloud"
-    },
-    {
-      skillName: "ci-cd",
-      fontAwesomeClassname: "fas fa-code-branch"
-    },
-    {
-      skillName: "database",
-      fontAwesomeClassname: "fas fa-database"
-    },
-    {
-      skillName: "business-analysis",
-      fontAwesomeClassname: "fas fa-chart-line"
-    },
-    {
-      skillName: "project-management",
-      fontAwesomeClassname: "fas fa-tasks"
-    },
-    {
-      skillName: "product-thinking",
-      fontAwesomeClassname: "fas fa-lightbulb"
-    },
-    {
-      skillName: "product-design",
-      fontAwesomeClassname: "fas fa-pencil-ruler"
-    },
-    {
-      skillName: "communication-impact",
-      fontAwesomeClassname: "fas fa-bullhorn"
-    },
-    {
-      skillName: "ai-ml",
-      fontAwesomeClassname: "fas fa-robot"
-    },
-    {
-      skillName: "testing-qa",
-      fontAwesomeClassname: "fas fa-vial"
+const story = {
+  achievements: 4, // one for each step of the forge
+  school: {
+    act: "Act I",
+    title: "B.C. (Before Claude)",
+    text: "Raw ore. Bare\u00a0hands. No\u00a0shortcuts."
+  },
+  // One monster for both acts: Act I is lost to it, Act II is not
+  nemesis: {
+    name: "Software Engineering",
+    title: "The Endless Battle", // of the fight in Act I
+    heart: "Complexity",
+    heads: [
+      "Deadlines",
+      "Bugs",
+      "Tech debt",
+      "Legacy code",
+      "Changing scope",
+      "Downtime",
+      "Merge conflicts"
+    ]
+  },
+  amplifier: {
+    act: "Act II",
+    title: "A.D. (AI Dawn)"
+  },
+  awakening: {
+    title: "The Awakening",
+    text: "Years of hard-won craft, now wielding the power of AI.",
+    // Small things it learns to cut, only in the game
+    chores: ["Boilerplate", "Busywork", "Copy-paste"]
+  },
+  spellbook: {
+    title: "Taking Command",
+    agents: ["BA Agent", "Coding Agent", "Testing Agent", "Review Agent"],
+    text: "With new power comes a new duty: to lead the fight."
+  },
+  rematch: {
+    title: "The Battle Continues",
+    text: "Same battle, mightier weapons.",
+    won: {
+      title: "The future is unwritten",
+      text: "The best is yet to be built."
     }
-  ],
-  display: true // Set false to hide this section, defaults to true
+  }
 };
 
 // Education Section
@@ -131,13 +84,12 @@ const educationInfo = {
       logo: require("./assets/images/vnu_uet_logo.webp"),
       subHeader: "Master of Software Engineering",
       duration: "November 2022 - November 2024",
-      desc: "Strengthened both technical foundations and management thinking for systematic software development.",
-      descBullets: [
-        "Advanced study in software project management and software development processes",
-        "Focused on software architecture, scalability, and maintainability",
-        "In-depth learning in deep learning and practical AI applications",
-        "Master thesis: Developed GRACOS (Graph-Based Code Smell Detector) - a code smell detection method using graph neural networks",
-        "Practiced testing strategies to ensure product quality"
+      desc: "Beyond the craft: mastering the science of software.",
+      skills: [
+        "AI & machine learning",
+        "Software architecture",
+        "Automated testing",
+        "Research"
       ]
     },
     {
@@ -145,35 +97,10 @@ const educationInfo = {
       logo: require("./assets/images/hust_logo.png"),
       subHeader: "Bachelor of Information Technology",
       duration: "September 2015 - April 2019",
-      desc: "Built a strong foundation in computer science and software development.",
-      descBullets: [
-        "Mastered core knowledge in programming, data structures, and algorithms",
-        "Studied databases, operating systems, computer networks, and software engineering",
-        "Built practical applications to develop product-oriented thinking"
-      ]
+      desc: "Learned what computers are made of, and what all software grows from.",
+      skills: ["Algorithms", "Data", "Computer architecture", "Mathematics"]
     }
   ]
-};
-
-// Your top 3 proficient stacks/tech experience
-
-const techStack = {
-  viewSkillBars: true, //Set it to true to show Proficiency Section
-  experience: [
-    {
-      Stack: "Engineering Excellence", //Insert stack or technology you have experience in
-      progressPercentage: "90%" //Insert relative proficiency in percentage
-    },
-    {
-      Stack: "Project Management & Delivery",
-      progressPercentage: "70%"
-    },
-    {
-      Stack: "Product Design & Thinking",
-      progressPercentage: "80%"
-    }
-  ],
-  displayCodersrank: false // Set true to display codersrank badges section need to changes your username in src/containers/skillProgress/skillProgress.js:17:62, defaults to false
 };
 
 // Work experience section
@@ -186,11 +113,16 @@ const workExperiences = {
       company: "Demetio",
       companylogo: require("./assets/images/demetio.jpeg"),
       date: "February 2023 – Present",
-      desc: "Drive end-to-end product engineering while coordinating delivery across technical and business stakeholders.",
-      descBullets: [
-        "Built and scaled production-ready systems across frontend, backend, cloud, and data workflows",
-        "Planned and delivered project milestones with clear priorities, timelines, and quality standards",
-        "Collaborated with product and cross-functional teams to shape user-focused solutions"
+      desc: "Taking products from first idea to real customers.",
+      skills: [
+        "Project management",
+        "Communication",
+        "Working with customers",
+        "Business analysis",
+        "Product thinking",
+        "Product design",
+        "DevOps & cloud",
+        "CI/CD"
       ]
     },
     {
@@ -198,12 +130,8 @@ const workExperiences = {
       company: "Agilead Global",
       companylogo: require("./assets/images/agilead.png"),
       date: "September 2019 – February 2023",
-      desc: "Contributed to software delivery from implementation to production while strengthening project ownership and product mindset.",
-      descBullets: [
-        "Developed reliable application features and backend services for real-world product needs",
-        "Supported sprint planning, task coordination, and on-time delivery across teams",
-        "Worked closely with product stakeholders to balance user value, technical constraints, and business impact"
-      ]
+      desc: "Hands on the keyboard, head in the code. Built,\u00a0shipped, fixed,\u00a0repeated.",
+      skills: ["Backend", "Frontend", "API & system design", "Testing & QA"]
     }
   ]
 };
@@ -253,38 +181,17 @@ const bigProjects = {
 // Include certificates, talks etc
 
 const achievementSection = {
-  title: emoji("Achievements And Certifications 🏆 "),
+  title: "Achievements and certifications",
   subtitle:
-    "Achievements, Certifications, Award Letters and Some Cool Stuff that I have done!",
+    "Achievements, certifications, award letters and some cool stuff that I have done!",
 
   achievementsCards: [
     {
       title: "AWS Certified Solutions Architect – Associate",
-      subtitle: "Designing and deploying scalable systems on AWS",
+      subtitle:
+        "Designing and deploying scalable systems on AWS, now with paperwork",
       image: require("./assets/images/aws-sa.png"),
       imageAlt: "AWS Certified Solutions Architect – Associate logo",
-      footerLink: []
-    },
-    {
-      title: "AWS Cloud Practitioner",
-      subtitle: "Stepping into AWS",
-      image: require("./assets/images/aws_ccp.png"),
-      imageAlt: "Amazon web service cloud practitioner logo",
-      footerLink: []
-    },
-    {
-      title: "NestJS Advanced Concepts",
-      subtitle: "Advanced concepts in NestJS",
-      image: require("./assets/images/nestjs_advanced.png"),
-      imageAlt: "NestJS Advanced Concepts logo",
-      footerLink: []
-    },
-
-    {
-      title: "NestJS Architecture & Advanced Patterns",
-      subtitle: "Practicing architecture and patterns",
-      image: require("./assets/images/nest_architecture.png"),
-      imageAlt: "NestJS Architecture & Advanced Patterns logo",
       footerLink: []
     }
   ],
@@ -335,8 +242,6 @@ const podcastSection = {
 };
 
 const contactInfo = {
-  title: emoji("Contact Me ☎️"),
-  subtitle: "Go say Hi!",
   number: "",
   email_address: "minhnb.work97@gmail.com"
 };
@@ -351,13 +256,10 @@ const twitterDetails = {
 const isHireable = false; // Set false if you are not looking for a job. Also isHireable will be display as Open for opportunities: Yes/No in the GitHub footer
 
 export {
-  illustration,
   greeting,
   socialMediaLinks,
-  splashScreen,
-  skillsSection,
+  story,
   educationInfo,
-  techStack,
   workExperiences,
   openSource,
   bigProjects,

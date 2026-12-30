@@ -1,10 +1,11 @@
 import React from "react";
 import ReactDOM from "react-dom";
+import {setupJestCanvasMock} from "jest-canvas-mock";
 import App from "./App";
 
 Object.defineProperty(window, "matchMedia", {
   writable: true,
-  value: jest.fn().mockImplementation(query => ({
+  value: query => ({
     matches: false,
     media: query,
     onchange: null,
@@ -13,8 +14,11 @@ Object.defineProperty(window, "matchMedia", {
     addEventListener: jest.fn(),
     removeEventListener: jest.fn(),
     dispatchEvent: jest.fn()
-  }))
+  })
 });
+
+// react-scripts resets mocks before each test, so the canvas mock is set up again
+beforeEach(() => setupJestCanvasMock());
 
 it("renders without crashing", () => {
   const div = document.createElement("div");
