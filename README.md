@@ -4,7 +4,7 @@ The portfolio of Minh Nguyen Binh, told as a dungeon in two acts. Scroll to read
 
 **[minhnb.com](https://minhnb.com)**
 
-[![The opening screen of minhnb.com](public/preview.jpg)](https://minhnb.com)
+[![The opening screen of minhnb.com](https://minhnb.com/preview.jpg)](https://minhnb.com)
 
 ## The story
 
