@@ -202,15 +202,26 @@ void main() {
 }
 `;
 
-export const fogFragment = `
+/* Mist and clouds are soft, so they are worked out at the corners of a fine
+   grid instead of in every pixel */
+export const fogVertex = `
 varying vec2 vUv;
-varying vec3 vWorld;
+varying float vMist;
 uniform float uTime;
 ${noise}
 void main() {
-  vec2 p = vWorld.xy * 0.0021;
-  float n = fbm(p + vec2(uTime * 0.035, fbm(p * 1.7 - uTime * 0.03) * 1.3));
-  float a = smoothstep(0.42, 0.85, n) * 0.4;
+  vUv = uv;
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vec2 p = w.xy * 0.0021;
+  vMist = fbm(p + vec2(uTime * 0.035, fbm(p * 1.7 - uTime * 0.03) * 1.3));
+  gl_Position = projectionMatrix * viewMatrix * w;
+}
+`;
+export const fogFragment = `
+varying vec2 vUv;
+varying float vMist;
+void main() {
+  float a = smoothstep(0.42, 0.85, vMist) * 0.4;
   // the light does not reach the corners of the screen
   float dark = smoothstep(0.24, 0.62, length((vUv - 0.5) * vec2(1.05, 0.95))) * 0.86;
   gl_FragColor = vec4(vec3(0.03, 0.036, 0.046) * a * (1.0 - dark), max(a * 0.75, dark));
@@ -282,8 +293,23 @@ void main() {
 
 /* What is behind the wall: deep sky and a living network. The part near
    uLight, the pointer or the hero, wakes up. */
+export const voidVertex = `
+varying vec3 vWorld;
+varying vec2 vSky;
+uniform float uTime, uView;
+${noise}
+void main() {
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vWorld = w.xyz;
+  vec2 far = vec2(w.x, w.y - uView * 0.55);
+  vSky = vec2(fbm(far * 0.0016 + fbm(far * 0.0011 + uTime * 0.008) * 1.6),
+    fbm(far * 0.0009 + 5.0));
+  gl_Position = projectionMatrix * viewMatrix * w;
+}
+`;
 export const voidFragment = `
 varying vec3 vWorld;
+varying vec2 vSky;
 uniform float uTime, uView;
 uniform vec2 uLight;
 ${noise}
@@ -311,8 +337,8 @@ float stars(vec2 p, float size) {
 void main() {
   vec2 w = vWorld.xy;
   vec2 far = vec2(w.x, w.y - uView * 0.55);
-  float cloud = fbm(far * 0.0016 + fbm(far * 0.0011 + uTime * 0.008) * 1.6);
-  float tone = fbm(far * 0.0009 + 5.0);
+  float cloud = vSky.x;
+  float tone = vSky.y;
   vec3 c = vec3(0.004, 0.007, 0.016);
   c += mix(vec3(0.03, 0.13, 0.42), vec3(0.27, 0.07, 0.42), smoothstep(0.35, 0.65, tone)) * pow(cloud, 3.6) * 0.62;
   c += vec3(0.7, 0.85, 1.2) * (0.8 * stars(far * 0.017, 0.055) + 0.4 * stars(far * 0.033 + 11.0, 0.08));

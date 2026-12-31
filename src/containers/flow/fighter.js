@@ -10,6 +10,7 @@ import {
   melt,
   rod,
   sculpt,
+  sculpted,
   smooth
 } from "./sculpt";
 
@@ -1529,13 +1530,15 @@ const stance = (clock, step, pace, calm, held) => {
   return blend(still, gait(step, pace, held), clamp(pace * 3.2, 0, 1));
 };
 
+export const sculptHero = () => sculpted("hero", sculptBody);
+
 export function createFighters() {
   const owned = [];
   const own = o => {
     owned.push(o);
     return o;
   };
-  const body = own(sculptBody());
+  const body = own(sculptHero());
   const laptop = forgeLaptop();
   Object.values(laptop).forEach(own);
   const suit = own(

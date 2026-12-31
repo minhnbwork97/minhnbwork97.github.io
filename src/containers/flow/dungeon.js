@@ -1,26 +1,27 @@
 import * as THREE from "three";
-import {EffectComposer} from "three/examples/jsm/postprocessing/EffectComposer.js";
-import {RenderPass} from "three/examples/jsm/postprocessing/RenderPass.js";
-import {UnrealBloomPass} from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
-import {OutputPass} from "three/examples/jsm/postprocessing/OutputPass.js";
 import {createBeast} from "./beast";
 import {createGame, LIFT} from "./game";
+import {createLamps} from "./lamps";
 import {forge} from "./metalText";
 import {createFigures} from "./figures";
+import {createPicture, STAMP} from "./picture";
 import {strideOf} from "./fighter";
 import {createScenes} from "./scenes";
+import {shapeOf} from "./sculptor";
 import {createWorks} from "./works";
 import {
   emberFragment,
   emberVertex,
   flameFragment,
   fogFragment,
+  fogVertex,
   globeFragment,
   glowFragment,
   novaFragment,
   quadVertex,
   stoneFragment,
   voidFragment,
+  voidVertex,
   veinFragment,
   worldVertex
 } from "./shaders";
@@ -30,6 +31,7 @@ const TILE = 1150; // page pixels covered by one tile of stone
 const VEIN = 120;
 const OVERSCAN = 0.12; // extra canvas above and below the screen, hides scroll lag
 const GEMS = ["#e0261b", "#1fae4b", "#2a63ff", "#a42be0", "#f0a21c"];
+const LINKS = 20; // of chain, in one piece
 const TORCHES = 4; // lights in use at once; they move to the nearest torches
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 
@@ -194,14 +196,9 @@ export function createDungeon({root, canvas, still, onLit}) {
   scene.environmentIntensity = 0.55;
   const [relief, paint] = bakeStone(renderer);
   const camera = new THREE.PerspectiveCamera(32, 1, 10, 6000);
-  const composer = new EffectComposer(
-    renderer,
-    new THREE.WebGLRenderTarget(1, 1, {type: THREE.HalfFloatType, samples: 4})
-  );
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.38, 0.5, 1);
-  composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(bloom);
-  composer.addPass(new OutputPass());
+  // Asking for errors makes the page wait for the graphics card
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
+  const picture = createPicture(renderer, scene, camera);
 
   const time = {value: 0};
   const stone = new THREE.MeshStandardMaterial({
@@ -324,6 +321,9 @@ export function createDungeon({root, canvas, still, onLit}) {
     return light;
   });
 
+  // All the lamps above, and those that others hang up, share a few real lights
+  const lamps = createLamps(scene);
+
   // Things that follow the screen
   const plane = new THREE.PlaneGeometry(1, 1);
   const shaderMesh = (fragmentShader, uniforms) =>
@@ -336,7 +336,10 @@ export function createDungeon({root, canvas, still, onLit}) {
         ...additive
       })
     );
+  const mist = new THREE.PlaneGeometry(1, 1, 96, 64);
   const fog = shaderMesh(fogFragment, {});
+  fog.geometry = mist;
+  fog.material.vertexShader = fogVertex;
   fog.position.z = 55;
   fog.renderOrder = 5;
   const glow = shaderMesh(glowFragment, {
@@ -391,10 +394,11 @@ export function createDungeon({root, canvas, still, onLit}) {
   embers.frustumCulled = false;
   embers.renderOrder = 7;
   scene.add(fog, glow, wisp, nova, embers);
+  const sky = new THREE.PlaneGeometry(1, 1, 90, 220);
   const deep = new THREE.Mesh(
-    plane,
+    sky,
     new THREE.ShaderMaterial({
-      vertexShader: worldVertex,
+      vertexShader: voidVertex,
       fragmentShader: voidFragment,
       uniforms: {
         uTime: time,
@@ -424,6 +428,8 @@ export function createDungeon({root, canvas, still, onLit}) {
   let gems = [];
   let works = []; // see works.js
   let torches = [];
+  let chains = [];
+  let letters = []; // titles that are not metal yet
   let game = null;
   let overlay = null;
   // What the game needs to know about the page, in page pixels
@@ -498,22 +504,28 @@ export function createDungeon({root, canvas, still, onLit}) {
           masonry(x, -(r.y + r.h + 92), 42, side * 2.1, 26, 92);
         });
     });
-    // A chain hangs beside each pillar
-    const link = own(new THREE.TorusGeometry(11, 3.1, 8, 18));
+    // A chain hangs beside each pillar, in lengths that are drawn when near
+    const link = own(new THREE.TorusGeometry(11, 3.1, 7, 14));
     link.scale(0.72, 1.25, 1);
     const count = Math.floor((world.breakY - 60) / 23);
+    const o = new THREE.Object3D();
     [side * 1.5, width - side * 1.5].forEach(x => {
-      const chain = own(new THREE.InstancedMesh(link, iron, count));
-      const o = new THREE.Object3D();
-      for (let i = 0; i < count; i++) {
-        o.position.set(x + Math.sin(i * 0.05) * 2, 120 - i * 23, 24);
-        o.rotation.set(0, (i % 2 ? 1.45 : 0.1) + Math.sin(i) * 0.12, 0);
-        o.updateMatrix();
-        chain.setMatrixAt(i, o.matrix);
+      for (let from = 0; from < count; from += LINKS) {
+        const some = Math.min(LINKS, count - from);
+        const chain = own(new THREE.InstancedMesh(link, iron, some));
+        for (let n = 0; n < some; n++) {
+          const i = from + n;
+          o.position.set(x + Math.sin(i * 0.05) * 2, 120 - i * 23, 24);
+          o.rotation.set(0, (i % 2 ? 1.45 : 0.1) + Math.sin(i) * 0.12, 0);
+          o.updateMatrix();
+          chain.setMatrixAt(n, o.matrix);
+        }
+        chain.castShadow = true;
+        chain.frustumCulled = false;
+        chain.userData.y = (from + some / 2) * 23 - 120;
+        chains.push(chain);
+        built.add(chain);
       }
-      chain.castShadow = true;
-      chain.frustumCulled = false;
-      built.add(chain);
     });
   };
 
@@ -787,7 +799,7 @@ export function createDungeon({root, canvas, still, onLit}) {
       root: built,
       own,
       unit: world.unit,
-      beast: () => beast
+      beast: () => (beastReady ? beast : null)
     });
     const all = selector =>
       [...root.querySelectorAll(selector)].map(path.rectOf);
@@ -872,8 +884,7 @@ export function createDungeon({root, canvas, still, onLit}) {
     );
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, tall, false);
-    composer.setPixelRatio(ratio);
-    composer.setSize(width, tall);
+    picture.setSize(canvas.width, canvas.height);
     canvas.style.width = `${width}px`;
     canvas.style.height = `${tall}px`;
     embers.material.uniforms.uScale.value = ratio;
@@ -886,6 +897,68 @@ export function createDungeon({root, canvas, still, onLit}) {
     built = new THREE.Group();
     scene.add(built);
     torches = [];
+    chains = [];
+  };
+
+  /* Turns the nearest title that is still plain into metal, if it is not
+     further away than `reach` */
+  const forgeNext = reach => {
+    const middle = window.scrollY + height / 2;
+    const [next] = letters.sort(
+      (a, b) => Math.abs(a.y - middle) - Math.abs(b.y - middle)
+    );
+    if (!next || Math.abs(next.y - middle) > reach) return false;
+    letters.shift();
+    const cold = next.y > world.breakY;
+    const text = forge(
+      next.el,
+      root.getBoundingClientRect(),
+      Math.min(1.5, window.devicePixelRatio),
+      cold ? [226, 240, 255] : [255, 214, 128]
+    );
+    const material = own(
+      new THREE.MeshStandardMaterial({
+        map: own(text.map),
+        emissive: "#ffffff",
+        emissiveMap: text.map,
+        emissiveIntensity: cold ? 0.62 : 0.36,
+        normalMap: own(text.normalMap),
+        metalness: 0.72,
+        roughness: 0.33,
+        transparent: true,
+        envMapIntensity: 2.1
+      })
+    );
+    const mesh = add(
+      plane,
+      material,
+      text.left + text.width / 2,
+      -(text.top + text.height / 2),
+      5
+    );
+    mesh.scale.set(text.width, text.height, 1);
+    mesh.castShadow = false;
+    mesh.renderOrder = 3;
+    // Darkness underneath, a little lower: the shadow on the stone
+    const shade = add(
+      plane,
+      own(
+        new THREE.MeshBasicMaterial({
+          map: own(text.shade),
+          color: "#000",
+          transparent: true,
+          opacity: cold ? 0.7 : 0.9
+        })
+      ),
+      mesh.position.x + text.fontSize * 0.03,
+      mesh.position.y - text.fontSize * 0.055,
+      3
+    );
+    shade.scale.copy(mesh.scale);
+    shade.castShadow = false;
+    shade.receiveShadow = false;
+    shade.renderOrder = 2;
+    return true;
   };
 
   const build = () => {
@@ -956,58 +1029,9 @@ export function createDungeon({root, canvas, still, onLit}) {
         };
       })
     });
-    root.querySelectorAll("[data-forge]").forEach(el => {
-      const cold = path.rectOf(el).cy > world.breakY;
-      const text = forge(
-        el,
-        path.origin,
-        Math.min(1.5, window.devicePixelRatio),
-        cold ? [205, 226, 255] : undefined
-      );
-      const material = own(
-        new THREE.MeshStandardMaterial({
-          map: own(text.map),
-          emissive: "#ffffff",
-          emissiveMap: text.map,
-          emissiveIntensity: cold ? 0.42 : 0.17,
-          normalMap: own(text.normalMap),
-          metalness: 0.72,
-          roughness: 0.33,
-          transparent: true,
-          envMapIntensity: 2.1
-        })
-      );
-      const mesh = add(
-        plane,
-        material,
-        text.left + text.width / 2,
-        -(text.top + text.height / 2),
-        5
-      );
-      mesh.scale.set(text.width, text.height, 1);
-      mesh.castShadow = false;
-      mesh.renderOrder = 3;
-      if (cold) return;
-      // Dark copy underneath: the letter's own shadow on the stone
-      const shade = add(
-        plane,
-        own(
-          new THREE.MeshBasicMaterial({
-            map: text.map,
-            color: "#000",
-            transparent: true,
-            opacity: 0.8
-          })
-        ),
-        mesh.position.x + text.fontSize * 0.03,
-        mesh.position.y - text.fontSize * 0.055,
-        3
-      );
-      shade.scale.copy(mesh.scale);
-      shade.castShadow = false;
-      shade.receiveShadow = false;
-      shade.renderOrder = 2;
-    });
+    letters = all("[data-forge]").map(r => ({el: r.el, y: r.cy}));
+    // Those in sight at once, the others one by one
+    while (forgeNext(height));
 
     depthAt = [];
     let low = 0;
@@ -1066,14 +1090,36 @@ export function createDungeon({root, canvas, still, onLit}) {
   /* While nobody plays, a smith works in whatever step is in sight */
   let smith = null;
   let figures = null;
-  let resting = 0;
-  let beast = null; // the monster of both acts, made when it is needed
+  let beast = null; // the monster of both acts
   const wake = () => {
     if (!beast) {
       beast = createBeast();
+      beast.root.visible = false;
       scene.add(beast.root);
     }
     return beast;
+  };
+  const wakeSmith = () => {
+    figures = createFigures();
+    smith = {...figures.hero(), x: 0, y: 0, face: 0, step: 0};
+    smith.group.visible = false;
+    scene.add(smith.group);
+  };
+  /* Both are ready before anyone gets to them: their shapes come from the
+     worker, their programs from the graphics card */
+  let smithReady = false;
+  let beastReady = false;
+  let gone = false;
+  const invite = async () => {
+    await shapeOf("hero");
+    if (gone) return;
+    if (!smith) wakeSmith();
+    await picture.prepare(smith.group, true);
+    smithReady = true;
+    await shapeOf("beast");
+    if (gone) return;
+    await picture.prepare(wake().root, true);
+    beastReady = true;
   };
   const moveSmith = (t, dt, middle) => {
     const work = works.reduce(
@@ -1084,20 +1130,8 @@ export function createDungeon({root, canvas, still, onLit}) {
           : best,
       null
     );
-    if (smith) smith.group.visible = Boolean(work && !game);
-    if (!work || game) {
-      resting = 0;
-      return;
-    }
-    // Sculpting takes a moment: not while the page is on the move
-    resting += dt;
-    if (work.lair && resting > 0.25) wake();
-    if (!smith) {
-      if (resting < 0.25) return;
-      figures = createFigures();
-      smith = {...figures.hero(), x: 0, y: 0, face: 0, step: 0};
-      scene.add(smith.group);
-    }
+    if (smith) smith.group.visible = Boolean(work && !game && smithReady);
+    if (!work || game || !smithReady) return;
     const {unit} = world;
     const now = work.act(still ? 1.2 : t, dt);
     const fresh = smith.work !== work;
@@ -1277,11 +1311,48 @@ export function createDungeon({root, canvas, still, onLit}) {
     nova.visible = novaAge < 1;
     nova.material.uniforms.uAge.value = novaAge;
     burst.intensity = 330000 * Math.pow(1 - novaAge, 2);
+
+    // What cannot be seen is not drawn: the sky behind a whole wall, and the
+    // wall where nothing is left of it
+    const {breakY} = world;
+    deep.visible = top + tall > breakY - 400;
+    stone.visible = open < 1 || top < breakY + 400;
+    chains.forEach(c => {
+      c.visible = c.userData.y > top - 500 && c.userData.y < top + tall + 500;
+    });
+    lamps.update(middle, height);
   };
 
   let frame = 0;
   let last = 0;
-  let slow = 0;
+  let turn = 0;
+  let calm = 0; // seconds since the page last moved
+  let where = 0;
+  let count = 0;
+  let sum = 0;
+  let before = 0; // time per picture when the quality was last lowered
+  let settled = false;
+  const watch = gap => {
+    count++;
+    sum += gap;
+    if (count < 45) return;
+    const mean = sum / count;
+    count = sum = 0;
+    if (settled) return;
+    if (before && mean > before * 0.92) {
+      // Fewer pixels were no help: the browser itself is slow, or saves power
+      settled = true;
+      quality = Math.min(1, quality + 0.2);
+      setSize();
+      return;
+    }
+    before = 0;
+    if (mean > 20 && quality > 0.45) {
+      before = mean;
+      quality -= 0.2;
+      setSize();
+    }
+  };
   const tick = now => {
     frame = requestAnimationFrame(tick);
     const gap = now - last;
@@ -1289,12 +1360,12 @@ export function createDungeon({root, canvas, still, onLit}) {
     last = now;
     if (!still) time.value += dt;
     // Weak graphics cards get fewer pixels instead of a stutter
-    slow = gap > 24 && gap < 200 ? slow + 1 : Math.max(0, slow - 0.5);
-    if (slow > 40 && quality > 0.5) {
-      quality -= 0.2;
-      slow = 0;
-      setSize();
-    }
+    if (gap < 200) watch(gap);
+    calm = where === window.scrollY ? calm + dt : 0;
+    where = window.scrollY;
+    // What is further down the page is made ready bit by bit
+    if (++turn % 4 === 0) forgeNext(turn > 240 ? Infinity : height * 1.6);
+    else if (turn % 4 === 2 && calm > 0.3 && !game) picture.tryNext();
     update(dt);
     if (game) {
       // Figures once more on their own, copied to the canvas above the text
@@ -1320,11 +1391,14 @@ export function createDungeon({root, canvas, still, onLit}) {
       camera.layers.set(0);
       scene.background = darkness;
     }
-    composer.render(dt);
+    picture.render();
   };
 
   scene.traverse(o => {
-    if (o.isLight) o.layers.enable(1);
+    if (o.isLight && !o.isPointLight) {
+      o.layers.enable(1);
+      o.layers.enable(STAMP);
+    }
   });
   build();
   window.addEventListener("pointermove", onMove, {passive: true});
@@ -1340,7 +1414,13 @@ export function createDungeon({root, canvas, still, onLit}) {
     waiting = setTimeout(build, 120);
   });
   resizer.observe(root);
-  frame = requestAnimationFrame(tick);
+  update(0); // the lamps have to be sorted out before programs are made
+  const ready = picture.begin().then(() => {
+    if (gone) return;
+    last = performance.now();
+    tick(last);
+    invite();
+  });
 
   const leave = () => {
     if (!game) return;
@@ -1350,6 +1430,7 @@ export function createDungeon({root, canvas, still, onLit}) {
     if (beast) beast.at = null;
   };
   return {
+    ready,
     play(front, hooks) {
       leave();
       overlay = front;
@@ -1367,6 +1448,7 @@ export function createDungeon({root, canvas, still, onLit}) {
     },
     leave,
     dispose() {
+      gone = true;
       leave();
       cancelAnimationFrame(frame);
       clearTimeout(waiting);
@@ -1378,8 +1460,19 @@ export function createDungeon({root, canvas, still, onLit}) {
       if (beast) beast.dispose();
       clear();
       [fog, glow, wisp, nova, embers, deep].forEach(m => m.material.dispose());
-      [plane, emberGeometry, stone, cut, rubble, crystal, iron, brass]
-        .concat(relief, paint, room, lantern, bloom, composer)
+      [
+        plane,
+        mist,
+        sky,
+        emberGeometry,
+        stone,
+        cut,
+        rubble,
+        crystal,
+        iron,
+        brass
+      ]
+        .concat(relief, paint, room, lantern, lamps, picture)
         .forEach(o => o.dispose());
       renderer.dispose();
     }

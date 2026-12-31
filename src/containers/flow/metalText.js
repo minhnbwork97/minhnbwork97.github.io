@@ -163,5 +163,16 @@ export function forge(el, origin, scale, tint = [255, 212, 138]) {
   [map, normalMap].forEach(t => {
     t.anisotropy = 4;
   });
-  return {map, normalMap, fontSize, left, top, width, height};
+  // Soft darkness around the letters, to part them from what is behind
+  const small = 0.5;
+  const dark = document.createElement("canvas");
+  dark.width = Math.ceil(width * small);
+  dark.height = Math.ceil(height * small);
+  const soft = dark.getContext("2d");
+  soft.shadowColor = "#000";
+  soft.shadowBlur = Math.min(pad * 0.8, 26) * small;
+  soft.drawImage(canvas, 0, 0, dark.width, dark.height);
+  soft.drawImage(canvas, 0, 0, dark.width, dark.height);
+  const shade = new THREE.CanvasTexture(dark);
+  return {map, normalMap, shade, fontSize, left, top, width, height};
 }

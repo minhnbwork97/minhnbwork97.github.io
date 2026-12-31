@@ -1,5 +1,14 @@
 import * as THREE from "three";
-import {both, clamp, egg, melt, rod, sculpt, sculptMaterial} from "./sculpt";
+import {
+  both,
+  clamp,
+  egg,
+  melt,
+  rod,
+  sculpt,
+  sculpted,
+  sculptMaterial
+} from "./sculpt";
 
 /* A small horned thief that carries a soul in its belly, about 66 high and
    facing +z. Limbs are pieces of their own that swing from their joints. The
@@ -187,7 +196,8 @@ export function createImps(own) {
 
   // One imp: put `body` wherever it lives and call move() every frame
   return (elite = false) => {
-    if (!shapes[elite]) shapes[elite] = shape(elite);
+    if (!shapes[elite])
+      shapes[elite] = sculpted(`imp ${elite}`, () => shape(elite));
     const {body, pairs} = shapes[elite];
     const root = new THREE.Group();
     const trunk_ = new THREE.Group();

@@ -1,6 +1,6 @@
-$bone: #ddd0b6;
-$dim: #a99b82;
-$gold: #d2a95f;
+$bone: #f4ead3;
+$dim: #d0c2a4;
+$gold: #f0c777;
 $pit: #080605;
 
 /* Every part of the page fills exactly one screen. It is drawn for a sheet of
@@ -84,7 +84,7 @@ html:not(:has(.in-game)) {
   // The scene takes its scale from this size, see dungeon.js
   font-size: u(21);
   text-align: center;
-  text-shadow: 0 1px 2px #000, 0 0 14px rgba(0, 0, 0, 0.85);
+  text-shadow: 0 1px 2px #000, 0 0 5px rgba(0, 0, 0, 0.9), 0 0 16px #000;
 }
 
 /* A screen of dungeon with one thing to say */

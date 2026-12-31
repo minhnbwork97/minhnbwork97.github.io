@@ -74,9 +74,49 @@ export const melt =
   };
 export const both = make => (x, y, z) => make(Math.abs(x), y, z);
 
+const SIZES = {
+  position: 3,
+  normal: 3,
+  color: 3,
+  finish: 3,
+  skinIndex: 4,
+  skinWeight: 4
+};
+const geometryOf = shape => {
+  const geometry = new THREE.BufferGeometry();
+  Object.entries(SIZES).forEach(([name, n]) => {
+    // Its maker moves it to a joint afterwards; what is kept must not move along
+    const moves = name === "position" || name === "normal";
+    const array = moves ? shape[name].slice() : shape[name];
+    geometry.setAttribute(name, new THREE.BufferAttribute(array, n));
+  });
+  geometry.setIndex(new THREE.BufferAttribute(shape.index, 1));
+  return geometry;
+};
+
+/* Sculpting takes long, so it is done once, and away from the page if there
+   is time (sculptor.js). `make` sculpts something in the same order every
+   time; if its shapes are known they are used as they are. */
+const known = new Map();
+let work = null;
+export const remember = (name, shapes) => known.set(name, shapes);
+export const recall = name => known.get(name);
+export function sculpted(name, make) {
+  const before = work;
+  work = {shapes: [], ready: known.get(name), next: 0};
+  try {
+    const made = make();
+    if (!work.ready) known.set(name, work.shapes);
+    return made;
+  } finally {
+    work = before;
+  }
+}
+
 /* layers: [{d, color, rough, metal, glow}], the nearest one wins.
    weights(x, y, z, layer) returns [[bone, weight], ...] */
 export function sculpt({layers, weights, low, high, cell}) {
+  if (work && work.ready) return geometryOf(work.ready[work.next++]);
   const size = low.map((n, i) => Math.ceil((high[i] - n) / cell) + 1);
   const [nx, ny, nz] = size;
   const field = new Float32Array(nx * ny * nz).fill(1);
@@ -225,17 +265,18 @@ export function sculpt({layers, weights, low, high, cell}) {
       skinWeight[i * 4 + q] = weight / sum;
     });
   }
-  const geometry = new THREE.BufferGeometry();
-  const set = (name, list, n, Type = THREE.BufferAttribute) =>
-    geometry.setAttribute(name, new Type(list, n));
-  set("position", new Float32Array(spots), 3);
-  set("normal", normal, 3);
-  set("color", color, 3);
-  set("finish", finish, 3);
-  set("skinIndex", skinIndex, 4);
-  set("skinWeight", skinWeight, 4);
-  geometry.setIndex(index);
-  return geometry;
+  const Index = count > 65535 ? Uint32Array : Uint16Array;
+  const shape = {
+    position: new Float32Array(spots),
+    normal,
+    color,
+    finish,
+    skinIndex,
+    skinWeight,
+    index: new Index(index)
+  };
+  if (work) work.shapes.push(shape);
+  return geometryOf(shape);
 }
 
 /* The material for a sculpture: roughness, metal and glow (this many times

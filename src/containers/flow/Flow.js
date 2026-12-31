@@ -352,6 +352,7 @@ export default function Flow() {
     const pictures = [...root.current.querySelectorAll("img")];
     Promise.all([
       import("./dungeon"),
+      import("./sculptor").then(({shapeOf}) => shapeOf("imp false")),
       document.fonts.load('700 60px "Grenze Gotisch"').catch(() => {}),
       document.fonts.load("400 20px Grenze").catch(() => {}),
       ...pictures.map(img => img.decode().catch(() => {}))
@@ -364,7 +365,7 @@ export default function Flow() {
           still: still(),
           onLit: (count, all) => setLit(count / all)
         });
-        setForged(true);
+        return dungeon.current.ready.then(() => cancelled || setForged(true));
       })
       .catch(error => console.error("3D dungeon could not start", error));
     return () => {

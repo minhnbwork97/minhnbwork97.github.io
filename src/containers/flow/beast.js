@@ -6,6 +6,7 @@ import {
   melt,
   rod,
   sculpt,
+  sculpted,
   sculptMaterial,
   smooth
 } from "./sculpt";
@@ -62,7 +63,9 @@ export const HEADS = PLACES.length;
 const v = p => new THREE.Vector3(...p);
 const to = (p, side) => [p[0] * side, p[1], p[2]];
 
-export function createBeast() {
+export const createBeast = () => sculpted("beast", buildBeast);
+
+function buildBeast() {
   const owned = [];
   const own = o => {
     owned.push(o);
@@ -404,7 +407,7 @@ export function createBeast() {
     ],
     [-18, -14, -24],
     [18, 14, 14],
-    1.1
+    1.8 // there are many of them, each only a few pixels wide
   );
 
   const root = new THREE.Group();
