@@ -9,6 +9,28 @@ export const STAMP = 6; // a layer for one thing at a time
    once: the glow is added while the colours are made ready for the screen,
    not painted into all the samples of every pixel first. */
 class Glow extends UnrealBloomPass {
+  /* One program for all blurs instead of one for each size: a new program
+     costs a phone far more than the few steps that are skipped */
+  constructor(...all) {
+    super(...all);
+    const pairs = Math.max(
+      ...this.separableBlurMaterials.map(m => m.defines.KERNEL_PAIRS)
+    );
+    const loop = "i < KERNEL_PAIRS; i ++ ) {";
+    this.separableBlurMaterials.forEach(m => {
+      if (!m.fragmentShader.includes(loop))
+        throw new Error("UnrealBloomPass has changed");
+      m.fragmentShader = m.fragmentShader
+        .replace("void main()", "uniform int pairs;\nvoid main()")
+        .replace(loop, `${loop}\nif (i >= pairs) break;`);
+      m.uniforms.pairs = {value: m.defines.KERNEL_PAIRS};
+      m.defines.KERNEL_PAIRS = pairs;
+      ["gaussianOffsets", "gaussianWeights"].forEach(name => {
+        const {value} = m.uniforms[name];
+        while (value.length < pairs) value.push(0);
+      });
+    });
+  }
   render(renderer, picture) {
     const quad = this._fsQuad;
     const draw = (material, input, from, target) => {
@@ -111,9 +133,10 @@ export function createPicture(renderer, scene, camera) {
     renderer.setRenderTarget(null);
     return programs.length - before;
   };
-  // Resolves when the programs of all these are there, or after 4 seconds
-  const finish = async objects => {
-    const made = [];
+  // Resolves when the programs of all these are there, or after 20 seconds:
+  // drawing earlier would hold up the whole page
+  const finish = async (objects, more = []) => {
+    const made = [...more];
     objects.forEach(o => {
       renderer.setRenderTarget(target);
       made.push(renderer.compileAsync(o, camera, scene));
@@ -121,10 +144,34 @@ export function createPicture(renderer, scene, camera) {
     });
     let timer = 0;
     const late = new Promise(done => {
-      timer = setTimeout(done, 4000);
+      timer = setTimeout(done, 20000);
     });
     await Promise.race([Promise.all(made), late]);
     clearTimeout(timer);
+  };
+  // The programs that put the picture on the screen
+  const finishing = () => {
+    output._outputColorSpace = renderer.outputColorSpace;
+    output._toneMapping = renderer.toneMapping;
+    material.defines = {SRGB_TRANSFER: "", ACES_FILMIC_TONE_MAPPING: ""};
+    material.needsUpdate = true;
+    const shape = new THREE.PlaneGeometry(2, 2);
+    shape.deleteAttribute("normal"); // like the one the passes draw
+    const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const each = (m, to) => {
+      renderer.setRenderTarget(to);
+      const done = renderer.compileAsync(new THREE.Mesh(shape, m), flat);
+      renderer.setRenderTarget(null);
+      return done;
+    };
+    return [
+      ...[
+        glow.materialHighPassFilter,
+        ...glow.separableBlurMaterials,
+        glow.compositeMaterial
+      ].map(m => each(m, glow.renderTargetBright)),
+      each(material, null)
+    ];
   };
   const asked = new Set();
   let busy = false;
@@ -154,6 +201,8 @@ export function createPicture(renderer, scene, camera) {
     /* Has the programs made for what is in sight now; the rest is put in line
        for tryNext, the nearest first */
     async begin() {
+      scene.updateMatrixWorld();
+      camera.updateMatrixWorld();
       const frustum = new THREE.Frustum().setFromProjectionMatrix(
         new THREE.Matrix4().multiplyMatrices(
           camera.projectionMatrix,
@@ -173,7 +222,15 @@ export function createPicture(renderer, scene, camera) {
         far.set(o, Math.abs(o.getWorldPosition(at).y - camera.position.y));
       });
       waiting.sort((a, b) => far.get(a) - far.get(b));
-      await finish(seen);
+      await finish(seen, finishing());
+      // The first look into a program takes a moment too: a few at a time
+      for (const program of renderer.info.programs) {
+        const start = performance.now();
+        program.getUniforms();
+        program.getAttributes();
+        if (performance.now() - start > 4)
+          await new Promise(done => setTimeout(done));
+      }
     },
     /* The same for one figure, for the picture and, if it is also drawn on
        its own, for the screen. One program after the other: a pile of

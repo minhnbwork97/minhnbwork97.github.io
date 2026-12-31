@@ -12,10 +12,10 @@ const send = name => {
 };
 const imps = createImps(thing => thing);
 imps(false);
+imps(true);
+send("imp true");
 send("imp false");
 sculptHero();
 send("hero");
 createBeast();
 send("beast");
-imps(true);
-send("imp true");

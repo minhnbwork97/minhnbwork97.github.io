@@ -77,6 +77,12 @@ html:not(:has(.in-game)) {
   top: 0;
   left: 0;
   pointer-events: none;
+  // Until then the wall is a picture, see index.html
+  opacity: 0;
+  transition: opacity 0.6s;
+  .forged & {
+    opacity: 1;
+  }
 }
 .grid {
   position: relative;
@@ -193,6 +199,7 @@ html:not(:has(.in-game)) {
   line-height: 0.95;
   text-align: center;
 
+  transition: color 0.6s, text-shadow 0.6s;
   .forged & {
     color: transparent;
     text-shadow: none;

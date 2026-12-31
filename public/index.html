@@ -33,6 +33,28 @@
     <meta name="msapplication-TileColor" content="#120a08">
     <meta name="theme-color" content="#0a0807" />
 
+    <!-- The wall as a picture, until the real one is built. Both are taken from
+         the 3D scene without its letters. -->
+    <link rel="preload" as="image" type="image/webp" href="%PUBLIC_URL%/wall-up.webp" media="(max-aspect-ratio: 1/1)">
+    <link rel="preload" as="image" type="image/webp" href="%PUBLIC_URL%/wall-wide.webp" media="not all and (max-aspect-ratio: 1/1)">
+    <style>
+      body { background: #080605; }
+      #root:empty, .flow::before {
+        content: "";
+        display: block;
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100vh;
+        height: 100svh;
+        background: url("%PUBLIC_URL%/wall-wide.webp") center top / cover;
+      }
+      @media (max-aspect-ratio: 1/1) {
+        #root:empty, .flow::before { background-image: url("%PUBLIC_URL%/wall-up.webp"); }
+      }
+    </style>
+
     <!-- Customize icons -->
     <link rel="icon" type="image/svg+xml" href="%PUBLIC_URL%/favicon.svg?v=sword">
     <link rel="icon" type="image/png" sizes="32x32" href="%PUBLIC_URL%/favicon-32x32.png?v=sword">
@@ -60,7 +82,8 @@
       gtag('config', 'UA-135618960-2');
     </script> -->
 
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/FortAwesome/Font-Awesome@5.15.4/css/all.min.css">
+    <!-- Only icons: the page does not wait for them -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/FortAwesome/Font-Awesome@5.15.4/css/all.min.css" media="print" onload="this.media='all'">
 
 
     <!--

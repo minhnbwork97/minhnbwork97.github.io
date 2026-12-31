@@ -185,7 +185,10 @@ export function createDungeon({root, canvas, still, onLit}) {
   });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
-  renderer.shadowMap.enabled = true;
+  // Asking for errors makes the page wait for the graphics card
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
+  // On a phone the lantern stands still and its shadows are hardly seen
+  renderer.shadowMap.enabled = window.innerWidth >= 760;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
@@ -196,8 +199,6 @@ export function createDungeon({root, canvas, still, onLit}) {
   scene.environmentIntensity = 0.55;
   const [relief, paint] = bakeStone(renderer);
   const camera = new THREE.PerspectiveCamera(32, 1, 10, 6000);
-  // Asking for errors makes the page wait for the graphics card
-  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   const picture = createPicture(renderer, scene, camera);
 
   const time = {value: 0};
@@ -450,6 +451,7 @@ export function createDungeon({root, canvas, still, onLit}) {
   let vein = null;
   let open = still ? 1 : 0; // how far the wall has come down
   let shards = null;
+  let spires = null;
 
   const add = (geometry, material, x, y, z, parent = built) => {
     const mesh = new THREE.Mesh(geometry, material);
@@ -658,7 +660,7 @@ export function createDungeon({root, canvas, still, onLit}) {
     const narrow = width < 900;
     const spire = own(new THREE.OctahedronGeometry(1));
     const rows = Math.floor(depth / 150);
-    const spires = own(new THREE.InstancedMesh(spire, crystal, rows * 2));
+    spires = own(new THREE.InstancedMesh(spire, crystal, rows * 2));
     for (let i = 0; i < rows * 2; i++) {
       const left = i % 2;
       const r = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
@@ -1316,6 +1318,7 @@ export function createDungeon({root, canvas, still, onLit}) {
     // wall where nothing is left of it
     const {breakY} = world;
     deep.visible = top + tall > breakY - 400;
+    spires.visible = top + tall > breakY;
     stone.visible = open < 1 || top < breakY + 400;
     chains.forEach(c => {
       c.visible = c.userData.y > top - 500 && c.userData.y < top + tall + 500;
@@ -1415,11 +1418,13 @@ export function createDungeon({root, canvas, still, onLit}) {
   });
   resizer.observe(root);
   update(0); // the lamps have to be sorted out before programs are made
+  let inviting = 0;
   const ready = picture.begin().then(() => {
     if (gone) return;
     last = performance.now();
     tick(last);
-    invite();
+    // Let the page settle before the next programs are made
+    inviting = setTimeout(invite, 700);
   });
 
   const leave = () => {
@@ -1452,6 +1457,7 @@ export function createDungeon({root, canvas, still, onLit}) {
       leave();
       cancelAnimationFrame(frame);
       clearTimeout(waiting);
+      clearTimeout(inviting);
       resizer.disconnect();
       window.removeEventListener("pointermove", onMove);
       root.removeEventListener("click", onClick);

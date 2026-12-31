@@ -25,7 +25,7 @@ export function shapeOf(name) {
       worker.onmessage = ({data}) => {
         if (!recall(data.name)) remember(data.name, data.shapes);
         answer();
-        if (data.name === "imp true") worker.terminate();
+        if (data.name === "beast") worker.terminate();
       };
       worker.onerror = giveUp;
     } catch (error) {
